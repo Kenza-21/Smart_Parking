@@ -1,4 +1,4 @@
-package org.example.reservationservice.domain.mapper;
+package org.example.reservationservice.domain.mappers;
 
 
 import org.example.reservationservice.domain.dto.vehicule.VehiculeCreateUpdateDTO;
