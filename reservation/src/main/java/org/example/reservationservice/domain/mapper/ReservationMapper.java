@@ -5,58 +5,58 @@ import org.example.reservationservice.domain.dto.reservation.ReservationReadDTO;
 import org.example.reservationservice.domain.entities.Reservation;
 import org.example.reservationservice.domain.entities.User;
 import org.example.reservationservice.domain.entities.Vehicule;
-import org.springframework.stereotype.Component;
+import org.example.reservationservice.domain.enums.ReservationStatus;
+import org.mapstruct.*;
 
-@Component
-public class ReservationMapper {
+import java.util.Set;
 
-    public ReservationReadDTO toReadDTO(Reservation reservation) {
-        if (reservation == null) {
+@Mapper(
+        unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        componentModel = MappingConstants.ComponentModel.SPRING
+)
+public interface ReservationMapper {
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "vehicle", ignore = true)
+    @Mapping(target = "status", expression = "java(mapStatus(reservationCreateUpdateDTO.getStatus()))")
+    Reservation toEntity(ReservationCreateUpdateDTO reservationCreateUpdateDTO);
+
+    @Mapping(target = "userId", source = "user.id")
+    @Mapping(target = "userEmail", source = "user.email")
+    @Mapping(target = "vehicleId", source = "vehicle.id")
+    @Mapping(target = "vehicleLicensePlate", source = "vehicle.licensePlate")
+    ReservationReadDTO toReadDTO(Reservation reservation);
+
+    Set<ReservationReadDTO> toReadDTOSet(Set<Reservation> reservations);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "vehicle", ignore = true)
+    @Mapping(target = "status", expression = "java(mapStatus(reservationCreateUpdateDTO.getStatus()))")
+    Reservation partialUpdate(ReservationCreateUpdateDTO reservationCreateUpdateDTO, @MappingTarget Reservation reservation);
+
+    // Méthodes utilitaires pour mapper les IDs vers les entités
+    default User mapUserIdToUser(Long userId) {
+        if (userId == null) {
             return null;
         }
-
-        return ReservationReadDTO.builder()
-                .id(reservation.getId())
-                .reservationId(reservation.getReservationId())
-                .userId(reservation.getUser().getId())
-                .userEmail(reservation.getUser().getEmail())
-                .vehicleId(reservation.getVehicle().getId())
-                .vehicleLicensePlate(reservation.getVehicle().getLicensePlate())
-                .spotId(reservation.getSpotId())
-                .startTime(reservation.getStartTime())
-                .endTime(reservation.getEndTime())
-                .status(reservation.getStatus())
-                .createdAt(reservation.getCreatedAt())
-                .updatedAt(reservation.getUpdatedAt())
-                .build();
+        return User.builder().id(userId).build();
     }
 
-    public Reservation toEntity(ReservationCreateUpdateDTO dto, User user, Vehicule vehicle) {
-        if (dto == null || user == null || vehicle == null) {
+    default Vehicule mapVehicleIdToVehicule(Long vehicleId) {
+        if (vehicleId == null) {
             return null;
         }
-
-        return Reservation.builder()
-                .reservationId(dto.getReservationId())
-                .user(user)
-                .vehicle(vehicle)
-                .spotId(dto.getSpotId())
-                .startTime(dto.getStartTime())
-                .endTime(dto.getEndTime())
-                .status(dto.getStatus() != null ? dto.getStatus() : org.example.reservationservice.domain.enums.ReservationStatus.PENDING)
-                .build();
+        return Vehicule.builder().id(vehicleId).build();
     }
 
-    public void updateEntityFromDTO(ReservationCreateUpdateDTO dto, Reservation reservation) {
-        if (dto == null || reservation == null) {
-            return;
-        }
-
-        reservation.setSpotId(dto.getSpotId());
-        reservation.setStartTime(dto.getStartTime());
-        reservation.setEndTime(dto.getEndTime());
-        if (dto.getStatus() != null) {
-            reservation.setStatus(dto.getStatus());
-        }
+    default ReservationStatus mapStatus(ReservationStatus status) {
+        return status != null ? status : ReservationStatus.PENDING;
     }
 }

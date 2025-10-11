@@ -3,47 +3,32 @@ package org.example.reservationservice.domain.mapper;
 import org.example.reservationservice.domain.dto.user.UserCreateUpdateDTO;
 import org.example.reservationservice.domain.dto.user.UserReadDTO;
 import org.example.reservationservice.domain.entities.User;
-import org.springframework.stereotype.Component;
+import org.mapstruct.*;
 
-@Component
-public class UserMapper {
+import java.util.Set;
 
-    public UserReadDTO toReadDTO(User user) {
-        if (user == null) {
-            return null;
-        }
+@Mapper(
+        unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        componentModel = MappingConstants.ComponentModel.SPRING
+)
+public interface UserMapper {
 
-        return UserReadDTO.builder()
-                .id(user.getId())
-                .email(user.getEmail())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
-                .phone(user.getPhone())
-                .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
-                .build();
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "vehicles", ignore = true)
+    @Mapping(target = "reservations", ignore = true)
+    User toEntity(UserCreateUpdateDTO userCreateUpdateDTO);
 
-    public User toEntity(UserCreateUpdateDTO dto) {
-        if (dto == null) {
-            return null;
-        }
+    UserReadDTO toReadDTO(User user);
 
-        return User.builder()
-                .email(dto.getEmail())
-                .firstName(dto.getFirstName())
-                .lastName(dto.getLastName())
-                .phone(dto.getPhone())
-                .build();
-    }
+    Set<UserReadDTO> toReadDTOSet(Set<User> users);
 
-    public void updateEntityFromDTO(UserCreateUpdateDTO dto, User user) {
-        if (dto == null || user == null) {
-            return;
-        }
-
-        user.setFirstName(dto.getFirstName());
-        user.setLastName(dto.getLastName());
-        user.setPhone(dto.getPhone());
-    }
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "vehicles", ignore = true)
+    @Mapping(target = "reservations", ignore = true)
+    User partialUpdate(UserCreateUpdateDTO userCreateUpdateDTO, @MappingTarget User user);
 }

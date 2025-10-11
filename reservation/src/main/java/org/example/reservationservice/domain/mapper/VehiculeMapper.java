@@ -1,49 +1,44 @@
 package org.example.reservationservice.domain.mapper;
 
+
 import org.example.reservationservice.domain.dto.vehicule.VehiculeCreateUpdateDTO;
 import org.example.reservationservice.domain.dto.vehicule.VehiculeReadDTO;
 import org.example.reservationservice.domain.entities.User;
 import org.example.reservationservice.domain.entities.Vehicule;
-import org.springframework.stereotype.Component;
+import org.mapstruct.*;
 
-@Component
-public class VehiculeMapper {
+import java.util.Set;
 
-    public VehiculeReadDTO toReadDTO(Vehicule vehicule) {
-        if (vehicule == null) {
+@Mapper(
+        unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        componentModel = MappingConstants.ComponentModel.SPRING
+)
+public interface VehiculeMapper {
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "reservations", ignore = true)
+    Vehicule toEntity(VehiculeCreateUpdateDTO vehiculeCreateUpdateDTO);
+
+    @Mapping(target = "userId", source = "user.id")
+    @Mapping(target = "userEmail", source = "user.email")
+    VehiculeReadDTO toReadDTO(Vehicule vehicule);
+
+    Set<VehiculeReadDTO> toReadDTOSet(Set<Vehicule> vehicules);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "reservations", ignore = true)
+    Vehicule partialUpdate(VehiculeCreateUpdateDTO vehiculeCreateUpdateDTO, @MappingTarget Vehicule vehicule);
+
+    // Méthode utilitaire pour mapper l'ID user vers l'entité User
+    default User mapUserIdToUser(Long userId) {
+        if (userId == null) {
             return null;
         }
-
-        return VehiculeReadDTO.builder()
-                .id(vehicule.getId())
-                .userId(vehicule.getUser().getId())
-                .userEmail(vehicule.getUser().getEmail())
-                .licensePlate(vehicule.getLicensePlate())
-                .make(vehicule.getMake())
-                .model(vehicule.getModel())
-                .createdAt(vehicule.getCreatedAt())
-                .build();
-    }
-
-    public Vehicule toEntity(VehiculeCreateUpdateDTO dto, User user) {
-        if (dto == null || user == null) {
-            return null;
-        }
-
-        return Vehicule.builder()
-                .user(user)
-                .licensePlate(dto.getLicensePlate())
-                .make(dto.getMake())
-                .model(dto.getModel())
-                .build();
-    }
-
-    public void updateEntityFromDTO(VehiculeCreateUpdateDTO dto, Vehicule vehicule) {
-        if (dto == null || vehicule == null) {
-            return;
-        }
-
-        vehicule.setMake(dto.getMake());
-        vehicule.setModel(dto.getModel());
+        return User.builder().id(userId).build();
     }
 }
